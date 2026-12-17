@@ -16,7 +16,7 @@ public static class CategoriesEndpoints
   public static void MapCategoryEndpoints(
     this IEndpointRouteBuilder app)
   {
-    // Map endpoints for categories API
+    // Map endpoints for categories API creating a route group
     var group = app
     .MapGroup("/api/categories")
     .WithTags("Categories");

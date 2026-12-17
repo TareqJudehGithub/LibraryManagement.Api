@@ -25,6 +25,7 @@ app.UseHttpsRedirection();
 
 // Map category endpoints handler - Configures routing to the MapCategoryEndpoints
 app.MapCategoryEndpoints();
+app.MapOrderEndpoints();
 
 app.Run();
 
