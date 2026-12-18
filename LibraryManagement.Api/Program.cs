@@ -8,6 +8,13 @@ var builder = WebApplication.CreateBuilder(args);
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 
+// Add controller services to the container
+builder.Services.AddControllers();
+// Generate all URLs in lowercase letters
+builder.Services.AddRouting(options =>
+options.LowercaseUrls = true
+);
+
 var app = builder.Build();
 
 // Configure the HTTP request pipeline.
@@ -15,15 +22,14 @@ if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
     app.MapScalarApiReference();
-
-    // app.MapScalarApiReference(options =>
-    // options.WithOpenApiRoutePattern("/swagger/{documentName}/swagger.json")
-    // );
 }
 
 app.UseHttpsRedirection();
 
-// Map category endpoints handler - Configures routing to the MapCategoryEndpoints
+// Map controller routes
+app.MapControllers();
+
+// Register and configure Minimal APIs routes
 app.MapCategoryEndpoints();
 app.MapOrderEndpoints();
 

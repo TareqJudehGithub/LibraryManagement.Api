@@ -152,7 +152,7 @@ public static class OrdersEndpoints
        statusCode: StatusCodes.Status404NotFound
      );
     }
-    if (_orders.Any(q => q.Id != id && q.Name == existingOrder.Name))
+    if (_orders.Any(q => q.Id != id && q.Name == updatedOrder.Name))
     {
       return TypedResults.Problem(
        title: "Item name Conflict",
