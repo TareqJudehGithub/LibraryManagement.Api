@@ -1,5 +1,7 @@
 using System;
+using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.Endpoints;
+using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -13,6 +15,12 @@ builder.Services.AddControllers();
 // Generate all URLs in lowercase letters
 builder.Services.AddRouting(options =>
 options.LowercaseUrls = true
+);
+
+// Db Context
+var connectionString = builder.Configuration.GetConnectionString("LibraryDb");
+builder.Services.AddDbContext<LibraryDbContext>(options =>
+options.UseNpgsql(connectionString)
 );
 
 var app = builder.Build();
@@ -31,7 +39,6 @@ app.MapControllers();
 
 // Register and configure Minimal APIs routes
 app.MapCategoryEndpoints();
-app.MapOrderEndpoints();
 
 app.Run();
 

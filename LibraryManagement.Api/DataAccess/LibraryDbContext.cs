@@ -1,0 +1,16 @@
+using System;
+using LibraryManagement.Api.Entities;
+using Microsoft.EntityFrameworkCore;
+
+namespace LibraryManagement.Api.DataAccess;
+
+public class LibraryDbContext : DbContext
+{
+  public LibraryDbContext(DbContextOptions<LibraryDbContext> options) : base(options)
+  {
+
+  }
+  public DbSet<Category> Categories { get; set; }
+  public DbSet<Author> Authors { get; set; }
+
+}

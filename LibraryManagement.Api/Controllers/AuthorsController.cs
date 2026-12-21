@@ -1,6 +1,8 @@
-﻿using LibraryManagement.Api.Entities;
+﻿using LibraryManagement.Api.DataAccess;
+using LibraryManagement.Api.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.Api;
 
@@ -8,29 +10,34 @@ namespace LibraryManagement.Api;
 [Route("api/[controller]")]
 public class AuthorsController : ControllerBase
 {
+  private readonly LibraryDbContext _dbContext;
+  public AuthorsController(LibraryDbContext dbContext)
+  {
+    _dbContext = dbContext;
+  }
 
-  private static List<Author> _authors = [
-new Author {Id = 1, FirstName = "Charles", LastName = "Dickens", YearOfBirth = 1812 },
-new Author {Id = 2, FirstName = "Oscar", LastName = "Wilde", YearOfBirth = 1854},
-new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1890}
-  ];
+  //   private static List<Author> _authors = [
+  // new Author {Id = 1, FirstName = "Charles", LastName = "Dickens", YearOfBirth = 1812 },
+  // new Author {Id = 2, FirstName = "Oscar", LastName = "Wilde", YearOfBirth = 1854},
+  // new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1890}
+  //   ];
 
   [HttpGet]
   public async Task<ActionResult<List<Author>>> GetAllAuthors()
   {
-    var authors = _authors;
+    var authors = await _dbContext.Authors.ToListAsync();
     return Ok(authors);
   }
   [HttpGet("{Id:int}")]
   public async Task<ActionResult<Author>> GetAuthorById(int id)
   {
-    var author = _authors.FirstOrDefault(q => q.Id == id);
+    var author = await _dbContext.Authors.FindAsync(id);
 
     if (author is null)
     {
       return Problem(
       title: "Not Found",
-      detail: $"Author with Id: {id} was not found",
+      detail: $"Author not found",
       statusCode: StatusCodes.Status404NotFound
       );
     }
@@ -49,15 +56,7 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
      );
     }
 
-    if (author.Id == 0)
-    {
-      return Problem(
-      title: "Bad request",
-      detail: $"Id cannot be {author.Id}",
-      statusCode: StatusCodes.Status400BadRequest
-      );
-    }
-    if (_authors.Any(q => q.Id == author.Id))
+    if (await _dbContext.Authors.AnyAsync(q => q.Id == author.Id))
     {
       return Problem(
      title: "Conflict",
@@ -74,7 +73,8 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
       statusCode: StatusCodes.Status400BadRequest
       );
     }
-    if (_authors.Any(q => q.FirstName == author.FirstName &&
+    // FirstName LastName conflict check
+    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == author.FirstName &&
      q.LastName == author.LastName))
     {
       return Problem(
@@ -83,7 +83,8 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
       statusCode: StatusCodes.Status409Conflict
       );
     }
-    _authors.Add(author);
+    _dbContext.Authors.Add(author);
+    await _dbContext.SaveChangesAsync();
 
     return CreatedAtAction(
       actionName: nameof(GetAuthorById),
@@ -95,7 +96,7 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
   [HttpPut("{id:int}")]
   public async Task<ActionResult<Author>> UpdateAuthor(int id, Author updatedAuthor)
   {
-    var existingAuthor = _authors.FirstOrDefault(q => q.Id == id);
+    var existingAuthor = await _dbContext.Authors.FindAsync(id);
 
     if (existingAuthor is null)
     {
@@ -106,7 +107,7 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
      );
     }
 
-    if (_authors.Any(q => q.FirstName == updatedAuthor.FirstName &&
+    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == updatedAuthor.FirstName &&
      q.LastName == existingAuthor.LastName))
     {
       return Problem(
@@ -120,13 +121,15 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
     existingAuthor.LastName = updatedAuthor.LastName;
     existingAuthor.YearOfBirth = updatedAuthor.YearOfBirth;
 
+    await _dbContext.SaveChangesAsync();
+
     return Ok(updatedAuthor);
   }
 
   [HttpDelete("{id:int}")]
   public async Task<ActionResult> DeleteAuthor(int id)
   {
-    var author = _authors.FirstOrDefault(q => q.Id == id);
+    var author = await _dbContext.Authors.FindAsync(id);
 
     if (author is null)
     {
@@ -136,7 +139,9 @@ new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1
       statusCode: StatusCodes.Status404NotFound
       );
     }
-    _authors.Remove(author);
+    _dbContext.Authors.Remove(author);
+    await _dbContext.SaveChangesAsync();
+
     return NoContent();
   }
 }
