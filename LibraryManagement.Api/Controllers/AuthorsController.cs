@@ -16,12 +16,6 @@ public class AuthorsController : ControllerBase
     _dbContext = dbContext;
   }
 
-  //   private static List<Author> _authors = [
-  // new Author {Id = 1, FirstName = "Charles", LastName = "Dickens", YearOfBirth = 1812 },
-  // new Author {Id = 2, FirstName = "Oscar", LastName = "Wilde", YearOfBirth = 1854},
-  // new Author {Id = 3, FirstName = "Agatha", LastName = "Christie", YearOfBirth = 1890}
-  //   ];
-
   [HttpGet]
   public async Task<ActionResult<List<Author>>> GetAllAuthors()
   {
