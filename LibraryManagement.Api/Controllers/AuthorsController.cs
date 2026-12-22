@@ -1,4 +1,5 @@
 ﻿using LibraryManagement.Api.DataAccess;
+using LibraryManagement.Api.DTOs.Authors;
 using LibraryManagement.Api.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -17,16 +18,25 @@ public class AuthorsController : ControllerBase
   }
 
   [HttpGet]
-  public async Task<ActionResult<List<Author>>> GetAllAuthors()
+  public async Task<ActionResult<List<ReadAuthorDto>>> GetAllAuthors()
   {
     var authors = await _dbContext.Authors.ToListAsync();
-    return Ok(authors);
+
+    var readDto = authors
+    .Select(author => new ReadAuthorDto
+    {
+      Id = author.Id,
+      FirstName = author.FirstName,
+      LastName = author.LastName,
+      YearOfBirth = author.YearOfBirth
+    }).ToList();
+
+    return Ok(readDto);
   }
   [HttpGet("{Id:int}")]
-  public async Task<ActionResult<Author>> GetAuthorById(int id)
+  public async Task<ActionResult<ReadAuthorDto>> GetAuthorById(int id)
   {
     var author = await _dbContext.Authors.FindAsync(id);
-
     if (author is null)
     {
       return Problem(
@@ -35,13 +45,21 @@ public class AuthorsController : ControllerBase
       statusCode: StatusCodes.Status404NotFound
       );
     }
-    return Ok(author);
+    var readDto = new ReadAuthorDto
+    {
+      Id = author.Id,
+      FirstName = author.LastName,
+      LastName = author.LastName,
+      YearOfBirth = author.YearOfBirth
+    };
+
+    return Ok(readDto);
   }
 
   [HttpPost]
-  public async Task<ActionResult> CreateAuthor([FromBody] Author author)
+  public async Task<ActionResult<ReadAuthorDto>> CreateAuthor([FromBody] CreateAuthorDto createDto)
   {
-    if (author is null)
+    if (createDto is null)
     {
       return Problem(
       title: "Bad request",
@@ -50,16 +68,8 @@ public class AuthorsController : ControllerBase
      );
     }
 
-    if (await _dbContext.Authors.AnyAsync(q => q.Id == author.Id))
-    {
-      return Problem(
-     title: "Conflict",
-     detail: $"ID: {author.Id} already exists.",
-     statusCode: StatusCodes.Status409Conflict
-     );
-    }
-    if (string.IsNullOrEmpty(author.LastName) ||
-        string.IsNullOrEmpty(author.LastName))
+    if (string.IsNullOrEmpty(createDto.LastName) ||
+        string.IsNullOrEmpty(createDto.LastName))
     {
       return Problem(
       title: "Bad request",
@@ -68,27 +78,44 @@ public class AuthorsController : ControllerBase
       );
     }
     // FirstName LastName conflict check
-    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == author.FirstName &&
-     q.LastName == author.LastName))
+    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == createDto.FirstName &&
+     q.LastName == createDto.LastName))
     {
       return Problem(
       title: "Conflict",
-      detail: $"{author.FirstName} {author.LastName} already exists.",
+      detail: $"{createDto.FirstName} {createDto.LastName} already exists.",
       statusCode: StatusCodes.Status409Conflict
       );
     }
+
+    // Map DTO => Domain Model
+    var author = new Author
+    {
+      FirstName = createDto.FirstName,
+      LastName = createDto.LastName,
+      YearOfBirth = createDto.YearOfBirth
+    };
+
     _dbContext.Authors.Add(author);
     await _dbContext.SaveChangesAsync();
 
+    // Map back to DTO
+    var readDto = new ReadAuthorDto
+    {
+      Id = author.Id,
+      FirstName = author.FirstName,
+      LastName = author.LastName
+    };
     return CreatedAtAction(
       actionName: nameof(GetAuthorById),
-      routeValues: new { id = author.Id },
-      value: author
+      routeValues: new { id = readDto.Id },
+      value: readDto
     );
   }
 
   [HttpPut("{id:int}")]
-  public async Task<ActionResult<Author>> UpdateAuthor(int id, Author updatedAuthor)
+  public async Task<ActionResult<UpdateAuthorDto>> UpdateAuthor(
+    int id, UpdateAuthorDto updateDto)
   {
     var existingAuthor = await _dbContext.Authors.FindAsync(id);
 
@@ -101,23 +128,29 @@ public class AuthorsController : ControllerBase
      );
     }
 
-    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == updatedAuthor.FirstName &&
+    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == updateDto.FirstName &&
      q.LastName == existingAuthor.LastName))
     {
       return Problem(
       title: "Conflict",
-      detail: $"{existingAuthor.FirstName} {updatedAuthor.LastName} already exists.",
+      detail: $"{existingAuthor.FirstName} {updateDto.LastName} already exists.",
       statusCode: StatusCodes.Status409Conflict
       );
     }
-
-    existingAuthor.FirstName = updatedAuthor.FirstName;
-    existingAuthor.LastName = updatedAuthor.LastName;
-    existingAuthor.YearOfBirth = updatedAuthor.YearOfBirth;
+    existingAuthor.FirstName = updateDto.FirstName;
+    existingAuthor.LastName = updateDto.LastName;
+    existingAuthor.YearOfBirth = updateDto.YearOfBirth;
 
     await _dbContext.SaveChangesAsync();
+    // Map to Dto 
+    var updatedDto = new UpdateAuthorDto
+    {
+      FirstName = existingAuthor.FirstName,
+      LastName = existingAuthor.LastName,
+      YearOfBirth = existingAuthor.YearOfBirth
+    };
 
-    return Ok(updatedAuthor);
+    return Ok(updatedDto);
   }
 
   [HttpDelete("{id:int}")]
