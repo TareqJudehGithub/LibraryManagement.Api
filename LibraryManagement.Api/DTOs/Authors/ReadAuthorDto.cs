@@ -1,6 +1,6 @@
 namespace LibraryManagement.Api.DTOs.Authors;
 
-public record class ReadAuthorDto
+public record ReadAuthorDto
 {
   public int Id { get; set; }
   public required string FirstName { get; set; }

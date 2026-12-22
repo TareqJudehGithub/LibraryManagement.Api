@@ -1,6 +1,6 @@
 namespace LibraryManagement.Api.DTOs.Authors;
 
-public record class CreateAuthorDto
+public record CreateAuthorDto
 {
   public required string FirstName { get; set; }
   public required string LastName { get; set; }

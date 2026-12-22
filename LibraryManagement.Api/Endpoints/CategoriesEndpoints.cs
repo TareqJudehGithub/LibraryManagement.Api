@@ -3,6 +3,7 @@ using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.DTOs;
 using LibraryManagement.Api.DTOs.Categories;
 using LibraryManagement.Api.Entities;
+using LibraryManagement.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,19 +44,18 @@ public static class CategoriesEndpoints
     .Produces(StatusCodes.Status404NotFound);
 
   }
-  private static async Task<Ok<List<ReadCategoryDto>>> GetAll(LibraryDbContext dbContext)
+  private static async Task<Ok<List<ReadCategoryDto>>> GetAll(
+    LibraryDbContext dbContext,
+    CategoriesMapperProfile _mapper
+    )
   {
     var categories = await dbContext.Categories.ToListAsync();
-    var readDto = categories
-    .Select(category => new ReadCategoryDto
-    {
-      Id = category.Id,
-      Name = category.Name
-    }).ToList();
+
+    var readDto = categories.Select(_mapper.ToReadDto).ToList();
     return TypedResults.Ok(readDto);
   }
   private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>> GetById(
-    int id, LibraryDbContext dbContext)
+    int id, LibraryDbContext dbContext, CategoriesMapperProfile _mapper)
   {
     var category = await dbContext.Categories.FindAsync(id);
     if (category == null)
@@ -66,15 +66,16 @@ public static class CategoriesEndpoints
       statusCode: StatusCodes.Status404NotFound
       );
     }
-    var ReadDto = new ReadCategoryDto
-    {
-      Id = category.Id,
-      Name = category.Name
-    };
-    return TypedResults.Ok(ReadDto);
+
+    var readDto = _mapper.ToReadDto(category);
+    return TypedResults.Ok(readDto);
   }
   private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>>
-  CreateCategory(CreateCategoryDto createDto, LibraryDbContext dbContext)
+  CreateCategory(
+    CreateCategoryDto createDto,
+    LibraryDbContext dbContext,
+    CategoriesMapperProfile _mapper
+    )
   {
     if (string.IsNullOrWhiteSpace(createDto.Name))
     {
@@ -97,20 +98,23 @@ public static class CategoriesEndpoints
     }
 
     // Create new category - mapping from DTO to entity
-    var category = new Category
-    {
-      Name = createDto.Name
-    };
+    // var category = new Category
+    // {
+    //   Name = createDto.Name
+    // };
+    var category = _mapper.ToCategory(createDto);
 
     dbContext.Categories.Add(category);
     await dbContext.SaveChangesAsync();
 
-    var readDto = new ReadCategoryDto
-    {
-      Id = category.Id,
-      Name = category.Name
-    };
 
+    // var readDto = new ReadCategoryDto
+    // {
+    //   Id = category.Id,
+    //   Name = category.Name
+    // };
+
+    var readDto = _mapper.ToReadDto(category);
     return TypedResults.CreatedAtRoute(
     readDto,
     "GetCategoryById",
@@ -118,10 +122,11 @@ public static class CategoriesEndpoints
     );
   }
 
-  private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>>
+  private static async Task<Results<Ok<UpdateCategoryDto>, ProblemHttpResult>>
   UpdateCategory(int id,
   UpdateCategoryDto updateDto,
-  LibraryDbContext dbContext)
+  LibraryDbContext dbContext,
+  CategoriesMapperProfile _mapper)
   {
     if (string.IsNullOrWhiteSpace(updateDto.Name))
     {
@@ -164,16 +169,18 @@ public static class CategoriesEndpoints
     }
     // Map DTO to Domain Model
 
-    existingCategory!.Name = updateDto.Name;
+    _mapper.UpdateCategoryEntity(source: updateDto, target: existingCategory!);
+    //  existingCategory!.Name = updateDto.Name;
     await dbContext.SaveChangesAsync();
 
     // Map back to DTO
-    var readDto = new ReadCategoryDto
-    {
-      Id = existingCategory.Id,
-      Name = existingCategory.Name
-    };
-    return TypedResults.Ok(readDto);
+    // var readDto = new ReadCategoryDto
+    // {
+    //   Id = existingCategory.Id,
+    //   Name = existingCategory.Name
+    // };
+    var updatedDto = _mapper.ToUpdateDto(existingCategory!);
+    return TypedResults.Ok(updatedDto);
   }
   private static async Task<Results<NoContent, ProblemHttpResult>> RemoveCategory(
     int id,

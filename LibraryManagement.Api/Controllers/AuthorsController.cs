@@ -1,6 +1,7 @@
 ﻿using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.DTOs.Authors;
 using LibraryManagement.Api.Entities;
+using LibraryManagement.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,24 +13,27 @@ namespace LibraryManagement.Api;
 public class AuthorsController : ControllerBase
 {
   private readonly LibraryDbContext _dbContext;
-  public AuthorsController(LibraryDbContext dbContext)
+  private readonly AuthorMappingProfile _autoMapper;
+  public AuthorsController(
+    LibraryDbContext dbContext,
+    AuthorMappingProfile autoMapper)
   {
     _dbContext = dbContext;
+    _autoMapper = autoMapper;
   }
 
   [HttpGet]
   public async Task<ActionResult<List<ReadAuthorDto>>> GetAllAuthors()
   {
     var authors = await _dbContext.Authors.ToListAsync();
+    // Also works 
+    // var readDto = authors
+    // .Select(author => _autoMapper
+    // .ToReadDto(source: author))
+    // .ToList();
 
-    var readDto = authors
-    .Select(author => new ReadAuthorDto
-    {
-      Id = author.Id,
-      FirstName = author.FirstName,
-      LastName = author.LastName,
-      YearOfBirth = author.YearOfBirth
-    }).ToList();
+    var readDto = authors.Select(_autoMapper.ToReadDto).ToList();
+
 
     return Ok(readDto);
   }
@@ -45,13 +49,7 @@ public class AuthorsController : ControllerBase
       statusCode: StatusCodes.Status404NotFound
       );
     }
-    var readDto = new ReadAuthorDto
-    {
-      Id = author.Id,
-      FirstName = author.LastName,
-      LastName = author.LastName,
-      YearOfBirth = author.YearOfBirth
-    };
+    var readDto = _autoMapper.ToReadDto(source: author);
 
     return Ok(readDto);
   }
@@ -89,23 +87,13 @@ public class AuthorsController : ControllerBase
     }
 
     // Map DTO => Domain Model
-    var author = new Author
-    {
-      FirstName = createDto.FirstName,
-      LastName = createDto.LastName,
-      YearOfBirth = createDto.YearOfBirth
-    };
+    var author = _autoMapper.ToAuthor(source: createDto);
 
     _dbContext.Authors.Add(author);
     await _dbContext.SaveChangesAsync();
 
     // Map back to DTO
-    var readDto = new ReadAuthorDto
-    {
-      Id = author.Id,
-      FirstName = author.FirstName,
-      LastName = author.LastName
-    };
+    var readDto = _autoMapper.ToReadDto(source: author);
     return CreatedAtAction(
       actionName: nameof(GetAuthorById),
       routeValues: new { id = readDto.Id },
@@ -123,13 +111,13 @@ public class AuthorsController : ControllerBase
     {
       return Problem(
        title: "Bad Request",
-       detail: $"An order with Id: {id} does not exist.",
+       detail: $"No author with Id: {id} was found.",
        statusCode: StatusCodes.Status400BadRequest
      );
     }
 
-    if (await _dbContext.Authors.AnyAsync(q => q.FirstName == updateDto.FirstName &&
-     q.LastName == existingAuthor.LastName))
+    if (await _dbContext.Authors.AnyAsync(q => (q.FirstName == updateDto.FirstName &&
+     q.LastName == existingAuthor.LastName) && q.Id != id))
     {
       return Problem(
       title: "Conflict",
@@ -137,19 +125,13 @@ public class AuthorsController : ControllerBase
       statusCode: StatusCodes.Status409Conflict
       );
     }
-    existingAuthor.FirstName = updateDto.FirstName;
-    existingAuthor.LastName = updateDto.LastName;
-    existingAuthor.YearOfBirth = updateDto.YearOfBirth;
+
+    // Update existing author with new values from DTO without creating a new entity  
+    _autoMapper.UpdateEntity(source: updateDto, target: existingAuthor);
 
     await _dbContext.SaveChangesAsync();
-    // Map to Dto 
-    var updatedDto = new UpdateAuthorDto
-    {
-      FirstName = existingAuthor.FirstName,
-      LastName = existingAuthor.LastName,
-      YearOfBirth = existingAuthor.YearOfBirth
-    };
-
+    // Map back to Dto 
+    var updatedDto = _autoMapper.ToUpdateDto(source: existingAuthor);
     return Ok(updatedDto);
   }
 

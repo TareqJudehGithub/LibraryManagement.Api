@@ -1,6 +1,7 @@
 using System;
 using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.Endpoints;
+using LibraryManagement.Api.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -22,6 +23,10 @@ var connectionString = builder.Configuration.GetConnectionString("LibraryDb");
 builder.Services.AddDbContext<LibraryDbContext>(options =>
 options.UseNpgsql(connectionString)
 );
+
+// Mapperly
+builder.Services.AddScoped<AuthorMappingProfile>();
+builder.Services.AddScoped<CategoriesMapperProfile>();
 
 var app = builder.Build();
 
