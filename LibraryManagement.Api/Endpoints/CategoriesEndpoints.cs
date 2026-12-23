@@ -40,7 +40,6 @@ public static class CategoriesEndpoints
     .ProducesProblem(StatusCodes.Status400BadRequest);
 
     group.MapDelete("/{id:int}", RemoveCategory)
-    .Produces(StatusCodes.Status204NoContent)
     .Produces(StatusCodes.Status404NotFound);
 
   }
@@ -133,7 +132,7 @@ public static class CategoriesEndpoints
       return TypedResults.Problem(
          title: "Bad Request",
          detail: $"A category with Id: {id} does not exist.",
-         statusCode: StatusCodes.Status400BadRequest
+         statusCode: StatusCodes.Status404NotFound
        );
     }
 

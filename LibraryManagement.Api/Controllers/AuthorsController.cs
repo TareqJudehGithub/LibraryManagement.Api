@@ -66,8 +66,8 @@ public class AuthorsController : ControllerBase
      );
     }
 
-    if (string.IsNullOrEmpty(createDto.FirstName) ||
-        string.IsNullOrEmpty(createDto.LastName))
+    if (string.IsNullOrWhiteSpace(createDto.FirstName) ||
+        string.IsNullOrWhiteSpace(createDto.LastName))
     {
       return Problem(
       title: "Bad request",
@@ -102,7 +102,7 @@ public class AuthorsController : ControllerBase
   }
 
   [HttpPut("{id:int}")]
-  public async Task<ActionResult<UpdateAuthorDto>> UpdateAuthor(
+  public async Task<ActionResult<ReadAuthorDto>> UpdateAuthor(
     int id, UpdateAuthorDto updateDto)
   {
     var existingAuthor = await _dbContext.Authors.FindAsync(id);
@@ -125,7 +125,7 @@ public class AuthorsController : ControllerBase
     {
       return Problem(
       title: "Conflict",
-      detail: $"{existingAuthor.FirstName} {updateDto.LastName} already exists.",
+      detail: $"{updateDto.FirstName} {updateDto.LastName} already exists.",
       statusCode: StatusCodes.Status409Conflict
       );
     }
@@ -135,8 +135,8 @@ public class AuthorsController : ControllerBase
 
     await _dbContext.SaveChangesAsync();
     // Map back to Dto 
-    var updatedDto = _autoMapper.ToUpdateDto(source: existingAuthor);
-    return Ok(updatedDto);
+    var readDto = _autoMapper.ToReadDto(source: existingAuthor);
+    return Ok(readDto);
   }
 
   [HttpDelete("{id:int}")]
