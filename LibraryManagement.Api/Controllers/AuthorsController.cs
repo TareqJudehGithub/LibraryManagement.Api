@@ -105,12 +105,21 @@ public class AuthorsController : ControllerBase
   public async Task<ActionResult<ReadAuthorDto>> UpdateAuthor(
     int id, UpdateAuthorDto updateDto)
   {
+    if (string.IsNullOrWhiteSpace(updateDto.FirstName) ||
+        string.IsNullOrWhiteSpace(updateDto.LastName))
+    {
+      return Problem(
+        title: "Bad Request",
+        detail: "FirstName or LastName should not be empty.",
+        statusCode: StatusCodes.Status400BadRequest
+      );
+    }
     var existingAuthor = await _dbContext.Authors.FindAsync(id);
 
     if (existingAuthor is null)
     {
       return Problem(
-       title: "Bad Request",
+       title: "Not Found",
        detail: $"No author with Id: {id} was found.",
        statusCode: StatusCodes.Status404NotFound
      );

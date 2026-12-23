@@ -40,7 +40,7 @@ public static class CategoriesEndpoints
     .ProducesProblem(StatusCodes.Status400BadRequest);
 
     group.MapDelete("/{id:int}", RemoveCategory)
-    .Produces(StatusCodes.Status404NotFound);
+    .ProducesProblem(StatusCodes.Status404NotFound);
 
   }
   private static async Task<Ok<List<ReadCategoryDto>>> GetAll(
