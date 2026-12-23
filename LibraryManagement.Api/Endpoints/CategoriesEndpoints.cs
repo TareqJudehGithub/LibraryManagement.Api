@@ -30,7 +30,7 @@ public static class CategoriesEndpoints
 
     group
     .MapPost("/", CreateCategory)
-    .Produces<Category>(StatusCodes.Status201Created)
+    .Produces<ReadCategoryDto>(StatusCodes.Status201Created)
     .ProducesProblem(StatusCodes.Status400BadRequest)
     .ProducesProblem(StatusCodes.Status409Conflict);
 
@@ -70,6 +70,7 @@ public static class CategoriesEndpoints
     var readDto = _mapper.ToReadDto(category);
     return TypedResults.Ok(readDto);
   }
+
   private static async Task<Results<CreatedAtRoute<ReadCategoryDto>, ProblemHttpResult>>
   CreateCategory(
     CreateCategoryDto createDto,
@@ -97,22 +98,10 @@ public static class CategoriesEndpoints
       );
     }
 
-    // Create new category - mapping from DTO to entity
-    // var category = new Category
-    // {
-    //   Name = createDto.Name
-    // };
+    // Map DTO to Domain Model
     var category = _mapper.ToCategory(createDto);
-
     dbContext.Categories.Add(category);
     await dbContext.SaveChangesAsync();
-
-
-    // var readDto = new ReadCategoryDto
-    // {
-    //   Id = category.Id,
-    //   Name = category.Name
-    // };
 
     var readDto = _mapper.ToReadDto(category);
     return TypedResults.CreatedAtRoute(
@@ -122,7 +111,7 @@ public static class CategoriesEndpoints
     );
   }
 
-  private static async Task<Results<Ok<UpdateCategoryDto>, ProblemHttpResult>>
+  private static async Task<Results<Ok<ReadCategoryDto>, ProblemHttpResult>>
   UpdateCategory(int id,
   UpdateCategoryDto updateDto,
   LibraryDbContext dbContext,
@@ -130,7 +119,7 @@ public static class CategoriesEndpoints
   {
     if (string.IsNullOrWhiteSpace(updateDto.Name))
     {
-      TypedResults.Problem(
+      return TypedResults.Problem(
         title: "Bad Request",
         detail: $"Item name cannot be empty.",
         statusCode: StatusCodes.Status400BadRequest
@@ -159,28 +148,13 @@ public static class CategoriesEndpoints
       );
     }
 
-    if (existingCategory is not null && id != existingCategory.Id)
-    {
-      return TypedResults.Problem(
-        title: "Not Found",
-        detail: $"Item with Id {id} was not found",
-        statusCode: StatusCodes.Status404NotFound
-      );
-    }
     // Map DTO to Domain Model
-
     _mapper.UpdateCategoryEntity(source: updateDto, target: existingCategory!);
-    //  existingCategory!.Name = updateDto.Name;
     await dbContext.SaveChangesAsync();
 
-    // Map back to DTO
-    // var readDto = new ReadCategoryDto
-    // {
-    //   Id = existingCategory.Id,
-    //   Name = existingCategory.Name
-    // };
-    var updatedDto = _mapper.ToUpdateDto(existingCategory!);
-    return TypedResults.Ok(updatedDto);
+    // var updatedDto = _mapper.ToUpdateDto(existingCategory!);
+    var readDto = _mapper.ToReadDto(existingCategory);
+    return TypedResults.Ok(readDto);
   }
   private static async Task<Results<NoContent, ProblemHttpResult>> RemoveCategory(
     int id,

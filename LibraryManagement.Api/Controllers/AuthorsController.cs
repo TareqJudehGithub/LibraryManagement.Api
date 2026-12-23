@@ -66,7 +66,7 @@ public class AuthorsController : ControllerBase
      );
     }
 
-    if (string.IsNullOrEmpty(createDto.LastName) ||
+    if (string.IsNullOrEmpty(createDto.FirstName) ||
         string.IsNullOrEmpty(createDto.LastName))
     {
       return Problem(
@@ -112,12 +112,16 @@ public class AuthorsController : ControllerBase
       return Problem(
        title: "Bad Request",
        detail: $"No author with Id: {id} was found.",
-       statusCode: StatusCodes.Status400BadRequest
+       statusCode: StatusCodes.Status404NotFound
      );
     }
 
-    if (await _dbContext.Authors.AnyAsync(q => (q.FirstName == updateDto.FirstName &&
-     q.LastName == existingAuthor.LastName) && q.Id != id))
+    if (await _dbContext.Authors
+    .AnyAsync(q =>
+      q.Id != id &&
+      q.FirstName == updateDto.FirstName &&
+      q.LastName == updateDto.LastName
+      ))
     {
       return Problem(
       title: "Conflict",
