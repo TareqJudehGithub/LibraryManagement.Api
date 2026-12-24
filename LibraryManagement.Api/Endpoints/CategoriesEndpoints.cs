@@ -1,10 +1,13 @@
 using System;
+using FluentValidation;
 using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.DTOs;
 using LibraryManagement.Api.DTOs.Categories;
 using LibraryManagement.Api.Entities;
+using LibraryManagement.Api.Extensions;
 using LibraryManagement.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 
@@ -15,7 +18,7 @@ public static class CategoriesEndpoints
   public static void MapCategoryEndpoints(
     this IEndpointRouteBuilder app)
   {
-    // Map endpoints for categories API creating a route group
+    // Map endpoints for categories API creating a route group along with their meta data
     var group = app
     .MapGroup("/api/categories")
     .WithTags("Categories");
@@ -74,16 +77,15 @@ public static class CategoriesEndpoints
   CreateCategory(
     CreateCategoryDto createDto,
     LibraryDbContext dbContext,
-    CategoriesMapperProfile _mapper
+    CategoriesMapperProfile mapper,
+    IValidator<CreateCategoryDto> validator
     )
   {
-    if (string.IsNullOrWhiteSpace(createDto.Name))
+    var validationResult = await validator.ValidateAsync(createDto);
+
+    if (!validationResult.IsValid)
     {
-      return TypedResults.Problem(
-        title: "Bad Request",
-        detail: "Category Name cannot be null",
-        statusCode: StatusCodes.Status400BadRequest
-      );
+      return validationResult.ToProblem();
     }
 
     // Check if Name already exists
@@ -98,11 +100,11 @@ public static class CategoriesEndpoints
     }
 
     // Map DTO to Domain Model
-    var category = _mapper.ToCategory(createDto);
+    var category = mapper.ToCategory(createDto);
     dbContext.Categories.Add(category);
     await dbContext.SaveChangesAsync();
 
-    var readDto = _mapper.ToReadDto(category);
+    var readDto = mapper.ToReadDto(category);
     return TypedResults.CreatedAtRoute(
     readDto,
     "GetCategoryById",
@@ -114,27 +116,15 @@ public static class CategoriesEndpoints
   UpdateCategory(int id,
   UpdateCategoryDto updateDto,
   LibraryDbContext dbContext,
-  CategoriesMapperProfile _mapper)
+  CategoriesMapperProfile mapper,
+  IValidator<UpdateCategoryDto> validator)
   {
-    if (string.IsNullOrWhiteSpace(updateDto.Name))
+    var validationResult = await validator.ValidateAsync(updateDto);
+    if (!validationResult.IsValid)
     {
-      return TypedResults.Problem(
-        title: "Bad Request",
-        detail: $"Item name cannot be empty.",
-        statusCode: StatusCodes.Status400BadRequest
-      );
+      return validationResult.ToProblem();
     }
-
     var existingCategory = await dbContext.Categories.FindAsync(id);
-
-    if (existingCategory is null)
-    {
-      return TypedResults.Problem(
-         title: "Bad Request",
-         detail: $"A category with Id: {id} does not exist.",
-         statusCode: StatusCodes.Status404NotFound
-       );
-    }
 
     // Check for name duplication
     if (await dbContext.Categories
@@ -148,11 +138,11 @@ public static class CategoriesEndpoints
     }
 
     // Map DTO to Domain Model
-    _mapper.UpdateCategoryEntity(source: updateDto, target: existingCategory!);
+    mapper.UpdateCategoryEntity(source: updateDto, target: existingCategory!);
     await dbContext.SaveChangesAsync();
 
     // var updatedDto = _mapper.ToUpdateDto(existingCategory!);
-    var readDto = _mapper.ToReadDto(existingCategory);
+    var readDto = mapper.ToReadDto(existingCategory!);
     return TypedResults.Ok(readDto);
   }
   private static async Task<Results<NoContent, ProblemHttpResult>> RemoveCategory(

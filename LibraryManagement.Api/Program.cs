@@ -1,7 +1,11 @@
 using System;
+using FluentValidation;
 using LibraryManagement.Api.DataAccess;
+using LibraryManagement.Api.DTOs;
+using LibraryManagement.Api.DTOs.Categories;
 using LibraryManagement.Api.Endpoints;
 using LibraryManagement.Api.Mapping;
+using LibraryManagement.Api.Validator.Categories;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 
@@ -25,8 +29,15 @@ options.UseNpgsql(connectionString)
 );
 
 // Mapperly
-builder.Services.AddScoped<AuthorMappingProfile>();
-builder.Services.AddScoped<CategoriesMapperProfile>();
+builder.Services.AddSingleton<AuthorMappingProfile>();
+builder.Services.AddSingleton<CategoriesMapperProfile>();
+
+// Fluent Validation
+builder.Services.AddValidatorsFromAssemblyContaining<CreateCategoryDtoValidator>();
+//builder.Services.AddValidatorsFromAssemblyContaining<UpdateCategoryDtoValidator>();
+
+//builder.Services.AddScoped<IValidator<CreateCategoryDto>, CreateCategoryDtoValidator>();
+//builder.Services.AddScoped<IValidator<UpdateCategoryDto>, UpdateCategoryDtoValidator>();
 
 var app = builder.Build();
 

@@ -13,27 +13,20 @@ namespace LibraryManagement.Api;
 public class AuthorsController : ControllerBase
 {
   private readonly LibraryDbContext _dbContext;
-  private readonly AuthorMappingProfile _autoMapper;
+  private readonly AuthorMappingProfile _mapper;
   public AuthorsController(
     LibraryDbContext dbContext,
     AuthorMappingProfile autoMapper)
   {
     _dbContext = dbContext;
-    _autoMapper = autoMapper;
+    _mapper = autoMapper;
   }
 
   [HttpGet]
   public async Task<ActionResult<List<ReadAuthorDto>>> GetAllAuthors()
   {
     var authors = await _dbContext.Authors.ToListAsync();
-    // Also works 
-    // var readDto = authors
-    // .Select(author => _autoMapper
-    // .ToReadDto(source: author))
-    // .ToList();
-
-    var readDto = authors.Select(_autoMapper.ToReadDto).ToList();
-
+    var readDto = authors.Select(_mapper.ToReadDto).ToList();
 
     return Ok(readDto);
   }
@@ -49,7 +42,7 @@ public class AuthorsController : ControllerBase
       statusCode: StatusCodes.Status404NotFound
       );
     }
-    var readDto = _autoMapper.ToReadDto(source: author);
+    var readDto = _mapper.ToReadDto(source: author);
 
     return Ok(readDto);
   }
@@ -57,24 +50,7 @@ public class AuthorsController : ControllerBase
   [HttpPost]
   public async Task<ActionResult<ReadAuthorDto>> CreateAuthor([FromBody] CreateAuthorDto createDto)
   {
-    if (createDto is null)
-    {
-      return Problem(
-      title: "Bad request",
-      detail: $"Author was not found",
-      statusCode: StatusCodes.Status400BadRequest
-     );
-    }
 
-    if (string.IsNullOrWhiteSpace(createDto.FirstName) ||
-        string.IsNullOrWhiteSpace(createDto.LastName))
-    {
-      return Problem(
-      title: "Bad request",
-      detail: $"Author FirstName or LastName cannot be empty",
-      statusCode: StatusCodes.Status400BadRequest
-      );
-    }
     // FirstName LastName conflict check
     if (await _dbContext.Authors.AnyAsync(q => q.FirstName == createDto.FirstName &&
      q.LastName == createDto.LastName))
@@ -87,13 +63,13 @@ public class AuthorsController : ControllerBase
     }
 
     // Map DTO => Domain Model
-    var author = _autoMapper.ToAuthor(source: createDto);
+    var author = _mapper.ToAuthor(source: createDto);
 
     _dbContext.Authors.Add(author);
     await _dbContext.SaveChangesAsync();
 
     // Map back to DTO
-    var readDto = _autoMapper.ToReadDto(source: author);
+    var readDto = _mapper.ToReadDto(source: author);
     return CreatedAtAction(
       actionName: nameof(GetAuthorById),
       routeValues: new { id = readDto.Id },
@@ -105,25 +81,8 @@ public class AuthorsController : ControllerBase
   public async Task<ActionResult<ReadAuthorDto>> UpdateAuthor(
     int id, UpdateAuthorDto updateDto)
   {
-    if (string.IsNullOrWhiteSpace(updateDto.FirstName) ||
-        string.IsNullOrWhiteSpace(updateDto.LastName))
-    {
-      return Problem(
-        title: "Bad Request",
-        detail: "FirstName or LastName should not be empty.",
-        statusCode: StatusCodes.Status400BadRequest
-      );
-    }
-    var existingAuthor = await _dbContext.Authors.FindAsync(id);
 
-    if (existingAuthor is null)
-    {
-      return Problem(
-       title: "Not Found",
-       detail: $"No author with Id: {id} was found.",
-       statusCode: StatusCodes.Status404NotFound
-     );
-    }
+    var existingAuthor = await _dbContext.Authors.FindAsync(id);
 
     if (await _dbContext.Authors
     .AnyAsync(q =>
@@ -140,11 +99,11 @@ public class AuthorsController : ControllerBase
     }
 
     // Update existing author with new values from DTO without creating a new entity  
-    _autoMapper.UpdateEntity(source: updateDto, target: existingAuthor);
+    _mapper.UpdateEntity(source: updateDto, target: existingAuthor);
 
     await _dbContext.SaveChangesAsync();
     // Map back to Dto 
-    var readDto = _autoMapper.ToReadDto(source: existingAuthor);
+    var readDto = _mapper.ToReadDto(source: existingAuthor);
     return Ok(readDto);
   }
 
