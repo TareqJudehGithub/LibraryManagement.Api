@@ -33,6 +33,7 @@ public class AuthorsController : ControllerBase
   [HttpGet("{Id:int}")]
   public async Task<ActionResult<ReadAuthorDto>> GetAuthorById(int id)
   {
+
     var author = await _dbContext.Authors.FindAsync(id);
     if (author is null)
     {
