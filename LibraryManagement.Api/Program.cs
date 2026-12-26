@@ -3,6 +3,7 @@ using System;
 using FluentValidation;
 using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.Endpoints;
+using LibraryManagement.Api.Filters;
 using LibraryManagement.Api.Mapping;
 using LibraryManagement.Api.Middleware;
 using LibraryManagement.Api.Validator.Categories;
@@ -28,6 +29,8 @@ builder.Services.
 AddValidatorsFromAssemblyContaining<CreateCategoryDtoValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
+builder.Services.AddScoped<LogActionFilter>();
+
 var app = builder.Build();
 
 // Use middleware group
@@ -42,8 +45,6 @@ if (app.Environment.IsDevelopment())
     app.MapScalarApiReference();
     await DataSeeder.SeedAsync(app.Services);
 }
-
-
 // Map middleware group
 app.MapControllers();
 app.MapCategoryEndpoints();

@@ -5,6 +5,7 @@ using LibraryManagement.Api.DTOs;
 using LibraryManagement.Api.DTOs.Categories;
 using LibraryManagement.Api.Entities;
 using LibraryManagement.Api.Extensions;
+using LibraryManagement.Api.Filters;
 using LibraryManagement.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -33,11 +34,13 @@ public static class CategoriesEndpoints
 
     group
     .MapPost("/", CreateCategory)
+    .AddEndpointFilter<ValidationFilter<CreateCategoryDto>>()
     .Produces<ReadCategoryDto>(StatusCodes.Status201Created)
     .ProducesProblem(StatusCodes.Status400BadRequest)
     .ProducesProblem(StatusCodes.Status409Conflict);
 
     group.MapPut("/{id:int}", UpdateCategory)
+    .AddEndpointFilter<ValidationFilter<UpdateCategoryDto>>()
     .ProducesProblem(StatusCodes.Status404NotFound)
     .ProducesProblem(StatusCodes.Status409Conflict)
     .ProducesProblem(StatusCodes.Status400BadRequest);
@@ -77,17 +80,9 @@ public static class CategoriesEndpoints
   CreateCategory(
     CreateCategoryDto createDto,
     LibraryDbContext dbContext,
-    CategoriesMapperProfile mapper,
-    IValidator<CreateCategoryDto> validator
+    CategoriesMapperProfile mapper
     )
   {
-    var validationResult = await validator.ValidateAsync(createDto);
-
-    if (!validationResult.IsValid)
-    {
-      return validationResult.ToProblem();
-    }
-
     // Check if Name already exists
     if (await dbContext.Categories
     .AnyAsync(existingCategory => existingCategory.Name == createDto.Name))
@@ -116,14 +111,8 @@ public static class CategoriesEndpoints
   UpdateCategory(int id,
   UpdateCategoryDto updateDto,
   LibraryDbContext dbContext,
-  CategoriesMapperProfile mapper,
-  IValidator<UpdateCategoryDto> validator)
+  CategoriesMapperProfile mapper)
   {
-    var validationResult = await validator.ValidateAsync(updateDto);
-    if (!validationResult.IsValid)
-    {
-      return validationResult.ToProblem();
-    }
     var existingCategory = await dbContext.Categories.FindAsync(id);
 
     // Check for name duplication

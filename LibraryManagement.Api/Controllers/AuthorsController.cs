@@ -1,6 +1,7 @@
 ﻿using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.DTOs.Authors;
 using LibraryManagement.Api.Entities;
+using LibraryManagement.Api.Filters;
 using LibraryManagement.Api.Mapping;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -8,12 +9,14 @@ using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.Api;
 
+[ServiceFilter(typeof(LogActionFilter))]
 [ApiController]
 [Route("api/[controller]")]
 public class AuthorsController : ControllerBase
 {
   private readonly LibraryDbContext _dbContext;
   private readonly AuthorMappingProfile _mapper;
+
   public AuthorsController(
     LibraryDbContext dbContext,
     AuthorMappingProfile autoMapper)
@@ -100,11 +103,11 @@ public class AuthorsController : ControllerBase
     }
 
     // Update existing author with new values from DTO without creating a new entity  
-    _mapper.UpdateEntity(source: updateDto, target: existingAuthor);
+    _mapper.UpdateEntity(source: updateDto, target: existingAuthor!);
 
     await _dbContext.SaveChangesAsync();
     // Map back to Dto 
-    var readDto = _mapper.ToReadDto(source: existingAuthor);
+    var readDto = _mapper.ToReadDto(source: existingAuthor!);
     return Ok(readDto);
   }
 
