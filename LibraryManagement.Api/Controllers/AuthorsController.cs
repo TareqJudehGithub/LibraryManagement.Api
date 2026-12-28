@@ -29,15 +29,17 @@ public class AuthorsController : ControllerBase
   public async Task<ActionResult<List<ReadAuthorDto>>> GetAllAuthors()
   {
     var authors = await _dbContext.Authors.ToListAsync();
-    var readDto = authors.Select(_mapper.ToReadDto).ToList();
+    var readDto = authors.Select(_mapper.ReadAuthorsDto).ToList();
 
     return Ok(readDto);
   }
   [HttpGet("{Id:int}")]
-  public async Task<ActionResult<ReadAuthorDto>> GetAuthorById(int id)
+  public async Task<ActionResult<ReadAuthorDetailsDto>> GetAuthorById(int id)
   {
 
-    var author = await _dbContext.Authors.FindAsync(id);
+    var author = await _dbContext.Authors
+          .Include(author => author.Books)
+          .FirstOrDefaultAsync(author => author.Id == id);
     if (author is null)
     {
       return Problem(
@@ -46,13 +48,13 @@ public class AuthorsController : ControllerBase
       statusCode: StatusCodes.Status404NotFound
       );
     }
-    var readDto = _mapper.ToReadDto(source: author);
+    var readDto = _mapper.ToReadAuthorDetailsDto(source: author);
 
     return Ok(readDto);
   }
 
   [HttpPost]
-  public async Task<ActionResult<ReadAuthorDto>> CreateAuthor([FromBody] CreateAuthorDto createDto)
+  public async Task<ActionResult<ReadAuthorDetailsDto>> CreateAuthor([FromBody] CreateAuthorDto createDto)
   {
 
     // FirstName LastName conflict check
@@ -73,7 +75,7 @@ public class AuthorsController : ControllerBase
     await _dbContext.SaveChangesAsync();
 
     // Map back to DTO
-    var readDto = _mapper.ToReadDto(source: author);
+    var readDto = _mapper.ToReadAuthorDetailsDto(source: author);
     return CreatedAtAction(
       actionName: nameof(GetAuthorById),
       routeValues: new { id = readDto.Id },
@@ -82,11 +84,21 @@ public class AuthorsController : ControllerBase
   }
 
   [HttpPut("{id:int}")]
-  public async Task<ActionResult<ReadAuthorDto>> UpdateAuthor(
+  public async Task<ActionResult<ReadAuthorDetailsDto>> UpdateAuthor(
     int id, UpdateAuthorDto updateDto)
   {
 
-    var existingAuthor = await _dbContext.Authors.FindAsync(id);
+    var existingAuthor = await _dbContext.Authors
+    .Include(author => author.Books)
+    .FirstOrDefaultAsync(q => q.Id == id);
+    if (existingAuthor is null)
+    {
+      return Problem(
+          title: "Not Found",
+          detail: $"Author with Id: {id} does not exist.",
+          statusCode: StatusCodes.Status404NotFound
+      );
+    }
 
     if (await _dbContext.Authors
     .AnyAsync(q =>
@@ -103,18 +115,20 @@ public class AuthorsController : ControllerBase
     }
 
     // Update existing author with new values from DTO without creating a new entity  
-    _mapper.UpdateEntity(source: updateDto, target: existingAuthor!);
+    _mapper.UpdateEntity(source: updateDto, target: existingAuthor);
 
     await _dbContext.SaveChangesAsync();
     // Map back to Dto 
-    var readDto = _mapper.ToReadDto(source: existingAuthor!);
+    var readDto = _mapper.ToReadAuthorDetailsDto(source: existingAuthor);
     return Ok(readDto);
   }
 
   [HttpDelete("{id:int}")]
   public async Task<ActionResult> DeleteAuthor(int id)
   {
-    var author = await _dbContext.Authors.FindAsync(id);
+    var author = await _dbContext.Authors
+      .Include(author => author.Books)
+    .FirstOrDefaultAsync(q => q.Id == id);
 
     if (author is null)
     {
@@ -122,6 +136,16 @@ public class AuthorsController : ControllerBase
       title: "Not Found",
       detail: $"Author with Id: {id} was not found.",
       statusCode: StatusCodes.Status404NotFound
+      );
+    }
+
+    // Check if author has books related
+    if (author.Books.Count() > 0)
+    {
+      return Problem(
+      title: "Conflict Error",
+      detail: $"Cannot delete an author with books related. Remove all related books to {author.FirstName} {author.LastName} first.",
+      statusCode: StatusCodes.Status409Conflict
       );
     }
     _dbContext.Authors.Remove(author);

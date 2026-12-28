@@ -23,6 +23,4 @@ public partial class CategoriesMapperProfile
   // Update existing
   [MapperIgnoreTarget(nameof(Category.Id))]
   public partial void UpdateCategoryEntity(UpdateCategoryDto source, Category target);
-
-  //
 }

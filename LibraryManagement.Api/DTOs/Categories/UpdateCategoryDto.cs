@@ -2,5 +2,5 @@ namespace LibraryManagement.Api.DTOs.Categories;
 
 public record UpdateCategoryDto
 {
-  public required string Name { get; set; }
+  public required string Name { get; set; } = string.Empty;
 }

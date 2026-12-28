@@ -25,6 +25,8 @@ options.UseNpgsql(connectionString)
 );
 builder.Services.AddSingleton<AuthorMappingProfile>();
 builder.Services.AddSingleton<CategoriesMapperProfile>();
+builder.Services.AddSingleton<BookMappingProfile>();
+
 builder.Services.
 AddValidatorsFromAssemblyContaining<CreateCategoryDtoValidator>();
 builder.Services.AddProblemDetails();
@@ -36,7 +38,7 @@ var app = builder.Build();
 // Use middleware group
 app.UseExceptionHandler();
 app.UseHttpsRedirection();
-app.UseMiddleware<RequestTimingMiddleware>();
+//app.UseMiddleware<RequestTimingMiddleware>();
 
 
 if (app.Environment.IsDevelopment())
