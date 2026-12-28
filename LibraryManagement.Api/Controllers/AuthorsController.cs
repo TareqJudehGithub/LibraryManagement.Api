@@ -19,10 +19,10 @@ public class AuthorsController : ControllerBase
 
   public AuthorsController(
     LibraryDbContext dbContext,
-    AuthorMappingProfile autoMapper)
+    AuthorMappingProfile mapper)
   {
     _dbContext = dbContext;
-    _mapper = autoMapper;
+    _mapper = mapper;
   }
 
   [HttpGet]

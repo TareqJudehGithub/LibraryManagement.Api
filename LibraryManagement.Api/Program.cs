@@ -31,7 +31,8 @@ builder.Services.
 AddValidatorsFromAssemblyContaining<CreateCategoryDtoValidator>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
-builder.Services.AddScoped<LogActionFilter>();
+
+//builder.Services.AddScoped<LogActionFilter>();
 
 var app = builder.Build();
 

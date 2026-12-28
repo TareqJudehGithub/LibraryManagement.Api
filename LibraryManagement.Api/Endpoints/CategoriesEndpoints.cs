@@ -115,6 +115,14 @@ public static class CategoriesEndpoints
   {
     var existingCategory = await dbContext.Categories.FindAsync(id);
 
+    if (existingCategory is null)
+    {
+      return TypedResults.Problem(
+      title: "Not Found",
+      detail: $"Category with ID {id} was not found.",
+      statusCode: StatusCodes.Status404NotFound
+      );
+    }
     // Check for name duplication
     if (await dbContext.Categories
     .AnyAsync(category => category.Id != id && category.Name == updateDto.Name))
@@ -127,11 +135,11 @@ public static class CategoriesEndpoints
     }
 
     // Map DTO to Domain Model
-    mapper.UpdateCategoryEntity(source: updateDto, target: existingCategory!);
+    mapper.UpdateCategoryEntity(source: updateDto, target: existingCategory);
     await dbContext.SaveChangesAsync();
 
     // var updatedDto = _mapper.ToUpdateDto(existingCategory!);
-    var readDto = mapper.ToReadDto(existingCategory!);
+    var readDto = mapper.ToReadDto(existingCategory);
     return TypedResults.Ok(readDto);
   }
   private static async Task<Results<NoContent, ProblemHttpResult>> RemoveCategory(

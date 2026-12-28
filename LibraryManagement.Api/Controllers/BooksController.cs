@@ -80,7 +80,7 @@ public class BooksController : ControllerBase
             return Problem(
              title: "Book title conflict",
              detail: $"Book with title: {createDto.Title} already exists",
-             statusCode: StatusCodes.Status404NotFound
+             statusCode: StatusCodes.Status409Conflict
              );
         }
 
