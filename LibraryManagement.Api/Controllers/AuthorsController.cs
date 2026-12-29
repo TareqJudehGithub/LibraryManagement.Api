@@ -3,13 +3,14 @@ using LibraryManagement.Api.DTOs.Authors;
 using LibraryManagement.Api.Entities;
 using LibraryManagement.Api.Filters;
 using LibraryManagement.Api.Mapping;
+using LibraryManagement.Api.RequestParameters;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
 namespace LibraryManagement.Api;
 
-[ServiceFilter(typeof(LogActionFilter))]
+//[ServiceFilter(typeof(LogActionFilter))]
 [ApiController]
 [Route("api/[controller]")]
 public class AuthorsController : ControllerBase
@@ -26,9 +27,23 @@ public class AuthorsController : ControllerBase
   }
 
   [HttpGet]
-  public async Task<ActionResult<List<ReadAuthorDto>>> GetAllAuthors()
+  public async Task<ActionResult<List<ReadAuthorDto>>> GetAllAuthors(
+[FromQuery] PaginationParameters pagination)
   {
-    var authors = await _dbContext.Authors.ToListAsync();
+    var authors = await _dbContext.Authors
+    .OrderBy(author => author.Id)
+    .Skip((pagination.PageNumber - 1) * pagination.PageSize)
+    .Take(pagination.PageSize)
+    .ToListAsync();
+
+    // Pagination Metadata
+    var totalAuthors = await _dbContext.Authors.CountAsync();
+    var TotalPages = (int)Math.Ceiling((double)totalAuthors / pagination.PageSize);
+
+    Response.Headers.Append("X-Total-Count", totalAuthors.ToString());
+    Response.Headers.Append("X-Total-Pages", TotalPages.ToString());
+
+
     var readDto = authors.Select(_mapper.ReadAuthorsDto).ToList();
 
     return Ok(readDto);

@@ -2,6 +2,7 @@ using LibraryManagement.Api.DataAccess;
 using LibraryManagement.Api.DTOs.Books;
 using LibraryManagement.Api.Entities;
 using LibraryManagement.Api.Mapping;
+using LibraryManagement.Api.RequestParameters;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -26,12 +27,24 @@ public class BooksController : ControllerBase
 
     // GetAllBooks
     [HttpGet]
-    public async Task<ActionResult<List<ReadBookDto>>> GetAllBooks()
+    public async Task<ActionResult<List<ReadBookDto>>> GetAllBooks(
+    [FromQuery] PaginationParameters pagination)
     {
         var books = await _dbContext.Books
         .Include(book => book.Category)
         .Include(book => book.Authors)
+        .OrderBy(book => book.Id)
+        .Skip((pagination.PageNumber - 1) * pagination.PageSize)
+        .Take(pagination.PageSize)
         .ToListAsync();
+
+        // Total pages calculation (optional)
+        var totalBooks = await _dbContext.Books.CountAsync();
+        var totalPages = (int)Math.Ceiling((double)totalBooks / pagination.PageSize);
+        // Set pagination headers in the response
+        Response.Headers.Append("X-Total-Count", totalBooks.ToString());
+        Response.Headers.Append("X-Total-Pages", totalPages.ToString());
+
         var readDto = books.Select(_mapper.ToReadDto).ToList();
         return Ok(readDto);
     }
