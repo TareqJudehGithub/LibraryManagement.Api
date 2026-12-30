@@ -31,13 +31,28 @@ public class BooksController : ControllerBase
     public async Task<ActionResult<List<ReadBookDto>>> GetAllBooks(
     [FromQuery] PaginationParameters pagination,
     [FromQuery] BookFilteringParameters filteringParameters,
-    [FromQuery] SortingParameters<BookSortBy> sortingParameters
+    [FromQuery] SortingParameters<BookSortBy> sortingParameters,
+    [FromQuery] SearchParameter searchParameter
     )
     {
+
+
         var query = _dbContext.Books
         .Include(book => book.Category)
         .Include(book => book.Authors)
         .AsQueryable();
+
+
+        // Search
+        var searchTitle = searchParameter.searchTitle;
+        if (!string.IsNullOrWhiteSpace(searchTitle))
+        {
+            var lowerCaseSearchTitle = searchTitle.Trim().ToLower();
+            query = query
+                .Where(book => book.Title
+                .ToLower()
+                .Contains(lowerCaseSearchTitle));
+        }
 
         // Filter by Title
         if (filteringParameters.Title is not null)
