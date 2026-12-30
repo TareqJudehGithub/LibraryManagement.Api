@@ -3,6 +3,7 @@ using LibraryManagement.Api.DTOs.Books;
 using LibraryManagement.Api.Entities;
 using LibraryManagement.Api.Mapping;
 using LibraryManagement.Api.RequestParameters;
+using LibraryManagement.Api.RequestParameters.Enums;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -25,27 +26,74 @@ public class BooksController : ControllerBase
         _mapper = mapper;
     }
 
-    // GetAllBooks
+    // GET: api/book?PageNumber=1&PageSize=3&sortBy=titles&sortDirection=asc
     [HttpGet]
     public async Task<ActionResult<List<ReadBookDto>>> GetAllBooks(
-    [FromQuery] PaginationParameters pagination)
+    [FromQuery] PaginationParameters pagination,
+    [FromQuery] BookFilteringParameters filteringParameters,
+    [FromQuery] SortingParameters<BookSortBy> sortingParameters
+    )
     {
-        var books = await _dbContext.Books
+        var query = _dbContext.Books
         .Include(book => book.Category)
         .Include(book => book.Authors)
-        .OrderBy(book => book.Id)
+        .AsQueryable();
+
+        // Filter by Title
+        if (filteringParameters.Title is not null)
+        {
+            query = query
+            .Where(book => book.Title
+            .Contains(filteringParameters.Title));
+        }
+        // Filter by Category
+        if (filteringParameters.CategoryId is not null)
+        {
+            query = query
+            .Where(category => category.CategoryId == filteringParameters.CategoryId);
+        }
+        // Filter by Author
+        if (filteringParameters.AuthorId is not null)
+        {
+            query = query
+            .Where(book => book.Authors
+            .Any(author => author.Id == filteringParameters.AuthorId));
+        }
+
+        // Sorting
+        var sortTitleByAsc = sortingParameters.SortDirection != SortDirection.Desc;
+        var sortAvailableCopiesByAsc = sortingParameters.SortDirection != SortDirection.Desc;
+
+        query = sortingParameters.SortBy switch
+        {
+            BookSortBy.Title when sortTitleByAsc =>
+                query.OrderBy(book => book.Title),
+
+            BookSortBy.Title =>
+                query.OrderByDescending(book => book.Title),
+
+            BookSortBy.AvailableCopies when sortAvailableCopiesByAsc =>
+                query.OrderBy(book => book.AvailableCopies),
+            BookSortBy.AvailableCopies =>
+                query.OrderByDescending(book => book.AvailableCopies),
+
+            _ => query.OrderBy(book => book.Id)
+        };
+
+        // Total pages calculation (optional)
+        var totalBooks = await query.CountAsync();
+        var totalPages = (int)Math.Ceiling((double)totalBooks / pagination.PageSize);
+
+        var books = await query
         .Skip((pagination.PageNumber - 1) * pagination.PageSize)
         .Take(pagination.PageSize)
         .ToListAsync();
 
-        // Total pages calculation (optional)
-        var totalBooks = await _dbContext.Books.CountAsync();
-        var totalPages = (int)Math.Ceiling((double)totalBooks / pagination.PageSize);
+        var readDto = books.Select(_mapper.ToReadDto).ToList();
+
         // Set pagination headers in the response
         Response.Headers.Append("X-Total-Count", totalBooks.ToString());
         Response.Headers.Append("X-Total-Pages", totalPages.ToString());
-
-        var readDto = books.Select(_mapper.ToReadDto).ToList();
         return Ok(readDto);
     }
     // GetBookById

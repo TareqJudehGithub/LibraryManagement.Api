@@ -1,4 +1,5 @@
 using System;
+using Microsoft.AspNetCore.Mvc;
 
 namespace LibraryManagement.Api.RequestParameters;
 
@@ -12,6 +13,7 @@ public class PaginationParameters
 
   private int _pageNumber = DefaultPageNumber;
   private int _pageSize = DefaultPageSize;
+  [FromQuery(Name = "PageNumber")]
   public int PageNumber
   {
     get
@@ -30,6 +32,7 @@ public class PaginationParameters
       }
     }
   }
+  [FromQuery(Name = "PageSize")]
   public int PageSize
   {
     get
